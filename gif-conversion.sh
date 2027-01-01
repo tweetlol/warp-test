@@ -9,4 +9,4 @@ fi
 
 out="${1%.gif}"
 
-ffmpeg -i balls.mp4 -filter_complex "fps=30,scale=480:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse" -loop 0 "${out}.gif"
+ffmpeg -i balls.mp4 -filter_complex "fps=30,scale=360:-1:flags=lanczos,split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3" -loop 0 "${out}.gif"
