@@ -4,6 +4,8 @@ import warp as wp
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
 
+import time
+
 wp.init()  # Initializes Warp and detects available CPU / CUDA devices
 
 
@@ -143,58 +145,32 @@ def animate_particles(
     return anim
 
 
+###########################################
+#  M A I N  S I M U L A T I O N  L O O P  #
+###########################################
+
+
 def main():
+    export_name = "balls"
     num_particles = 4096
     dt = 1.0 / 240.0
-    num_steps = 1500
+    num_steps = 3000
     record_every = 3  # Saves every third frame
     radius = 0.04
     half_extent = 1.0
-    omega = 0.01 # wind angular frequency
-    A = 3 # wind amplitude
+    omega = 0.015 # wind angular frequency
+    A = 2.5 # wind amplitude
 
-    # external forces
+    # external forces initial conditions
     gravity = wp.vec3(0.0, 0.0, -10.0)
-    wind = wp.vec3(A*np.cos(0.0), A*np.sin(0.0), 0.0)
+    wind = wp.vec3(0.0, 0.0, 0.0)
     forces = gravity + wind
 
     # initial positions form a cube
     rng = np.random.default_rng(7)
     init_pos = rng.uniform(-0.7, 0.7, size=(num_particles, 3)).astype(np.float32)
-    init_vel = rng.uniform(-0.5, 0.5, size=(num_particles, 3)).astype(np.float32)
-    #####
+    init_vel = rng.uniform(-1.0, 1.0, size=(num_particles, 3)).astype(np.float32)
 
-    # initial positions form a sphere of simple distribution (ignores collisions on generation)
-    #max_radius = 0.55
-    #center = np.array([0.0, 0.25, 0.0], dtype=np.float32)
-
-    #rng = np.random.default_rng(7)
-    #dirs = rng.normal(size=(num_particles, 3)).astype(np.float32)
-    #dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
-    #radii = max_radius * np.cbrt(rng.random((num_particles, 1), dtype=np.float32))
-
-    #init_pos = center + dirs * radii
-    #init_vel = rng.uniform(-0.5, 0.5, size=(num_particles, 3)).astype(np.float32)
-    #####
-
-    # initial positions for a sphere of a complicated distribution (no collisions on generation)
-    #max_radius = 0.55
-    #center = np.array([0.0, 0.25, 0.0], dtype=np.float32)  # slightly above the floor
-
-    #rng = np.random.default_rng(7)
-
-    ## 1. Sample uniform random directions on the unit sphere via Gaussian vectors
-    #dirs = rng.normal(size=(num_particles, 3)).astype(np.float32)
-    #norms = np.linalg.norm(dirs, axis=1, keepdims=True)
-    #dirs /= np.maximum(norms, 1e-8)
-
-    ## 2. Cube-root scaling for uniform volume distribution inside a solid ball
-    #u = rng.random((num_particles, 1), dtype=np.float32)
-    #radii = max_radius * np.cbrt(u)
-
-    #init_pos = center + dirs * radii
-    #init_vel = rng.uniform(-0.5, 0.5, size=(num_particles, 3)).astype(np.float32)
-    #####
 
     pos = wp.array(init_pos, dtype=wp.vec3)
     vel = wp.array(init_vel, dtype=wp.vec3)
@@ -221,18 +197,21 @@ def main():
             inputs=[grid.id, pos, vel, vel_next, radius, 1500.0, 12.0, dt],
         )
 
-
-
         vel, vel_next = vel_next, vel
 
-        wind = wp.vec3(A*np.cos(step * omega), A*np.sin(step * omega), 0.0)
+        # external forces changing
+        wind = wp.vec3(0.8*A + A*np.sin(step * omega + 3/2*np.pi), 0.0, 0.0)
         forces = gravity + wind
 
+        # records every third timestep for animation
         if (step + 1) % record_every == 0:
             frames.append(pos.numpy().copy())
 
-    anim = animate_particles(frames, half_extent=half_extent, save_path="particles.mp4")
+    anim = animate_particles(frames, half_extent=half_extent, save_path=f"{export_name}.mp4")
     _ = anim
 
 if __name__ == "__main__":
+    start = time.perf_counter()
     main()
+    elapsed = time.perf_counter() - start
+    print(f"simulation time: {elapsed:.2f} sec")
