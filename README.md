@@ -1,3 +1,6 @@
 # warp-test
 
-![balls in the wind](kuličky-ve-větru.gif)
+
+<p align="center">
+  <img src="kuličky-ve-větru.gif" alt="kuličky ve větru"/>
+</p>
